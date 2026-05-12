@@ -1,0 +1,58 @@
+name: CI/CD - Verificar y Desplegar
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verificar_codigo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del Repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar archivos HTML y CSS
+        run: |
+          echo "✅ Verificando archivos del proyecto..."
+          ls -la
+          if [ -f "home.html" ]; then
+            echo "✅ home.html encontrado"
+          else
+            echo "❌ home.html NO encontrado"
+            exit 1
+          fi
+          if [ -f "styles.css" ]; then
+            echo "✅ styles.css encontrado"
+          else
+            echo "❌ styles.css NO encontrado"
+            exit 1
+          fi
+          echo "✅ Verificación completada con éxito"
+
+  desplegar_pagina:
+    needs: verificar_codigo # Depende de que el job de verificación termine con éxito
+    if: github.ref == 'refs/heads/main' # Solo despliega si es la rama 'main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout del Repositorio
+        uses: actions/checkout@v4
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Subir Artifactos de Despliegue
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './'
+      - name: Iniciar Despliegue a Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
